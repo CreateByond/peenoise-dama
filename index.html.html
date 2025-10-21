@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Peenoise Dama Game</title>
+
+  <style>
+    :root{
+      --bg-1: #071228;
+      --bg-2: #081825;
+      --panel: #081420cc;
+      --muted: #98a0b3;
+      --accent: #ff6b6b;
+      --tile-dark: #2b2f3a;
+      --tile-light: #e6e9ef;
+      --valid: #69c77a;
+      --highlight: #ffd54d;
+      --glass: rgba(255,255,255,0.03);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background:linear-gradient(180deg,var(--bg-1),var(--bg-2));
+      color:#e6eef6;
+      display:flex;
+      align-items:flex-start;
+      justify-content:center;
+      padding:28px;
+    }
+
+    /* Container */
+    .container{
+      width:100%;
+      max-width:1100px;
+      display:flex;
+      gap:20px;
+      align-items:flex-start;
+      justify-content:center;
+    }
+
+    /* Home / panel */
+    .panel{
+      background:linear-gradient(180deg,#06122188, #021018cc);
+      border-radius:12px;
+      padding:16px;
+      box-shadow:0 8px 30px rgba(2,6,23,0.7);
+    }
+
+    header h1{
+      margin:0;
+      font-size:22px;
+      letter-spacing:0.6px;
+      color:var(--accent);
+    }
+    header .sub{color:var(--muted); font-size:13px; margin-top:6px}
+
+    /* START SCREEN */
+    #startScreen{
+      width:360px;
+      text-align:center;
+      padding:20px;
+    }
+    #startScreen .card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:10px;
+      padding:18px;
+      box-shadow:0 6px 18px rgba(0,0,0,0.5);
+    }
+    #startScreen h2{ margin:8px 0 6px; color:#fff }
+    #startScreen p { color:var(--muted); margin:8px 0 14px; font-size:13px }
+    .controls-row { display:flex; gap:10px; justify-content:center; align-items:center; margin-bottom:12px }
+    select{ padding:8px 10px; border-radius:8px; border:0; font-weight:600; background:var(--glass); color:#fff }
+    .btn { padding:10px 14px; border-radius:10px; font-weight:700; cursor:pointer; border:0 }
+    .btn-primary { background:linear-gradient(90deg,var(--accent), #ff8b8b); color:#111 }
+    .btn-outline { background:transparent; border:1px solid rgba(255,255,255,0.06); color:var(--muted) }
+
+    /* GAME AREA */
+    .game-wrap{display:flex;gap:18px;align-items:flex-start}
+    #board{
+      display:grid;
+      gap:6px;
+      background:linear-gradient(180deg,#071018, #061018);
+      padding:10px;
+      border-radius:12px;
+    }
+    .cell{
+      width:64px;height:64px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+      position:relative; user-select:none; cursor:pointer; transition:transform .08s ease;
+    }
+    .cell.light{background:var(--tile-light)}
+    .cell.dark{background:var(--tile-dark)}
+    .cell.valid{box-shadow:inset 0 0 0 4px rgba(105,199,122,0.12)}
+    .cell.sel{outline:4px solid rgba(255,213,77,0.9); outline-offset:-6px}
+
+    .piece{
+      width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.5);
+      transition:transform .16s cubic-bezier(.2,.9,.2,1), box-shadow .12s;
+    }
+    .piece.black{background:#0b0b0b;border:3px solid rgba(255,255,255,0.06)}
+    .piece.white{background:#fff;}
+    .piece.king{box-shadow:0 0 12px rgba(255,215,0,0.6); border:3px solid gold}
+    .piece.pop{ transform: scale(1.06); }
+
+    /* HUD */
+    .hud{min-width:260px;max-width:320px;padding:12px}
+    #status{background:#071122;padding:10px;border-radius:8px;margin-bottom:10px;font-weight:700;color:var(--highlight)}
+    pre{height:200px;overflow:auto;background:#07101a;border-radius:8px;padding:8px;color:var(--muted);font-family:monospace;font-size:13px}
+    .muted{color:var(--muted);font-size:13px}
+    .hud .buttons{display:flex;gap:8px;margin-top:10px}
+
+    footer{color:var(--muted); font-size:13px; margin-top:14px; text-align:center}
+
+    /* responsive */
+    @media (max-width:980px){
+      .container{flex-direction:column; align-items:center}
+      #startScreen{width:92%}
+      .cell{width:52px;height:52px}
+      .piece{width:40px;height:40px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Start / Home Screen -->
+    <div id="startScreen" class="panel">
+      <div class="card">
+        <header>
+          <h2>Peenoise Dama Game</h2>
+          <div class="sub">Choose language and board size, then press Start Game</div>
+        </header>
+
+        <div style="height:12px"></div>
+
+        <div class="controls-row" style="flex-direction:column; gap:10px">
+          <div style="display:flex;gap:8px;align-items:center;justify-content:center">
+            <label for="langSelect" class="muted">Language:</label>
+            <select id="langSelect" aria-label="Choose language">
+              <option value="en" selected>English</option>
+              <option value="tl">Taglish</option>
+            </select>
+          </div>
+
+          <div style="display:flex;gap:8px;align-items:center;justify-content:center">
+            <label for="startSize" class="muted">Board size:</label>
+            <select id="startSize" aria-label="Choose board size">
+              <option value="8" selected>8 x 8</option>
+              <option value="10">10 x 10</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="height:10px"></div>
+
+        <div style="display:flex;gap:8px;justify-content:center;align-items:center">
+          <button id="startGameBtn" class="btn btn-primary">Start Game</button>
+          <button id="howToBtn" class="btn btn-outline">How to Play</button>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <p id="homeNote" class="muted">
+          Click Start Game after choosing language and board size.
+        </p>
+      </div>
+      <footer style="margin-top:12px">© 2025 Peenoise Dama Game</footer>
+    </div>
+
+    <!-- Game Panel (hidden initially) -->
+    <div id="gamePanel" class="panel" style="display:none; padding:18px;">
+      <header style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+        <div>
+          <h1 style="margin:0;color:var(--accent)">Peenoise Dama Game</h1>
+          <div class="muted" id="langLabel">Player vs Player</div>
+        </div>
+
+        <div style="flex:1"></div>
+
+        <div style="display:flex;gap:8px;align-items:center">
+          <label class="muted">Board:</label>
+          <select id="sizeSelect" aria-label="Top board size">
+            <option value="8" selected>8 x 8</option>
+            <option value="10">10 x 10</option>
+          </select>
+          <button id="newBtn" class="btn btn-primary">New</button>
+          <button id="backHomeBtn" class="btn btn-outline">Home</button>
+        </div>
+      </header>
+
+      <div class="game-wrap">
+        <div id="board" aria-label="dama board"></div>
+
+        <aside class="hud panel" style="background:linear-gradient(180deg,#071018,#061018);">
+          <div id="status">Waiting...</div>
+          <div class="muted">Turn: <strong id="turnDisplay">Black</strong></div>
+          <div style="height:8px"></div>
+          <div class="muted">Captured: <span id="capturedText">Black 0 — White 0</span></div>
+
+          <div style="height:8px"></div>
+          <div class="muted">Event log:</div>
+          <pre id="log"></pre>
+
+          <div class="hud buttons">
+            <button id="resetBtn" class="btn btn-outline">Reset</button>
+            <button id="undoBtn" class="btn btn-outline">Undo</button>
+            <button id="flipBtn" class="btn btn-outline">Flip Turn</button>
+          </div>
+
+          <div style="height:8px"></div>
+          <div id="rulesText" class="muted" style="font-size:13px;">
+            Rules: Normal pieces move forward only. Captures are mandatory; multi-capture chaining applies. Promotion to king on far side.
+          </div>
+        </aside>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+  (function(){
+    /* ----------------- State ----------------- */
+    let SIZE = 8;
+    let board = []; // board[r][c] = {player:'black'|'white', king:bool} or null
+    let currentPlayer = 'black';
+    let selected = null; // {r,c}
+    let captureChain = false;
+    let gameOver = false;
+    let history = [];
+
+    /* DOM elements */
+    const startScreen = document.getElementById('startScreen');
+    const startGameBtn = document.getElementById('startGameBtn');
+    const howToBtn = document.getElementById('howToBtn');
+    const langSelect = document.getElementById('langSelect');
+    const startSize = document.getElementById('startSize');
+
+    const gamePanel = document.getElementById('gamePanel');
+    const boardEl = document.getElementById('board');
+    const sizeSelect = document.getElementById('sizeSelect');
+    const newBtn = document.getElementById('newBtn');
+    const backHomeBtn = document.getElementById('backHomeBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const flipBtn = document.getElementById('flipBtn');
+    const undoBtn = document.getElementById('undoBtn');
+
+    const statusEl = document.getElementById('status');
+    const turnDisplay = document.getElementById('turnDisplay');
+    const logEl = document.getElementById('log');
+    const capturedText = document.getElementById('capturedText');
+    const langLabel = document.getElementById('langLabel');
+    const rulesText = document.getElementById('rulesText');
+    const homeNote = document.getElementById('homeNote');
+    const howToModalText = {
+      en: "Click a piece to select it. Valid targets will highlight. If any capture exists for your side, you must capture. After capturing, if your piece can capture again, you must continue (chaining). Promotion to king occurs on the far side. Use Undo to revert one move.",
+      tl: "I-click ang piraso para piliin. Lalabas ang mga valid na target. Kung may makakain na piraso sa iyong panig, kailangan mong kumain. Pag nakakain, kung pwede pang kumain uli ang piraso mo, kailangan magpatuloy (chaining). Mai-promote sa hari kapag umabot sa kabilang dulo. Gamitin ang Undo para isa lang ang i-undo."
+    };
+
+    /* WebAudio for capture sound */
+    const audioCtx = (window.AudioContext||window.webkitAudioContext) ? new (window.AudioContext||window.webkitAudioContext)() : null;
+    function playCaptureSound(){
+      if(!audioCtx) return;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = 'sine';
+      o.frequency.value = 480;
+      g.gain.value = 0.0001;
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      g.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime + 0.01);
+      o.start();
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.18);
+      o.stop(audioCtx.currentTime + 0.2);
+    }
+
+    /* ----------------- Helpers ----------------- */
+    function inBounds(r,c){ return r>=0 && c>=0 && r<SIZE && c<SIZE; }
+    function capitalize(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
+    function log(msg){ const t = new Date().toLocaleTimeString(); logEl.textContent = ${t} ${msg}\n + logEl.textContent; }
+    function updateStatus(msg){
+      statusEl.textContent = msg || ${capitalize(currentPlayer)}'s turn;
+      turnDisplay.textContent = capitalize(currentPlayer);
+      updateCapturedText();
+    }
+
+    function updateCapturedText(){
+      const counts = { black:0, white:0 };
+      for(let r=0;r<SIZE;r++) for(let c=0;c<SIZE;c++){
+        const p = board[r][c]; if(p) counts[p.player]++;
+      }
+      const initial = (SIZE===8?12:20);
+      capturedText.textContent = Black ${Math.max(0, initial-counts.black)} — White ${Math.max(0, initial-counts.white)};
+    }
+
+    /* ----------------- Board create & render ----------------- */
+    function makeEmptyBoard(){
+      board = [];
+      for(let r=0;r<SIZE;r++){
+        board[r] = [];
+        for(let c=0;c<SIZE;c++) board[r][c] = null;
+      }
+    }
+
+    function createBoardDOM(){
+      boardEl.innerHTML = '';
+      boardEl.style.gridTemplateColumns = repeat(${SIZE}, 64px);
+      for(let r=0;r<SIZE;r++){
+        for(let c=0;c<SIZE;c++){
+          const cell = document.createElement('div');
+          cell.className = 'cell ' + (((r+c)%2===0)?'light':'dark');
+          cell.dataset.r = r; cell.dataset.c = c;
+          cell.addEventListener('click', onCellClick);
+          boardEl.appendChild(cell);
+        }
+      }
+    }
+
+    function placeInitialPieces(){
+      makeEmptyBoard();
+      const rows = (SIZE===8?3:4);
+      for(let r=0;r<rows;r++){
+        for(let c=0;c<SIZE;c++){
+          if((r+c)%2===1) board[r][c] = { player:'white', king:false };
+        }
+      }
+      for(let r=SIZE-rows;r<SIZE;r++){
+        for(let c=0;c<SIZE;c++){
+          if((r+c)%2===1) board[r][c] = { player:'black', king:false };
+        }
+      }
+    }
+
+    function render(){
+      // clear cells
+      const cells = boardEl.querySelectorAll('.cell');
+      cells.forEach(cell => {
+        cell.innerHTML = '';
+        cell.classList.remove('sel','valid');
+      });
+
+      for(let r=0;r<SIZE;r++){
+        for(let c=0;c<SIZE;c++){
+          const p = board[r][c];
+          if(p){
+            const el = document.createElement('div');
+            el.className = 'piece ' + (p.player==='black'?'black':'white') + (p.king?' king':'');
+            el.classList.add('pop');
+            setTimeout(()=>el.classList.remove('pop'),160);
+            const cell = boardEl.querySelector(.cell[data-r='${r}'][data-c='${c}']);
+            if(cell) cell.appendChild(el);
+          }
+        }
+      }
+
+      if(selected){
+        const selCell = boardEl.querySelector(.cell[data-r='${selected.r}'][data-c='${selected.c}']);
+        if(selCell) selCell.classList.add('sel');
+        // show valid moves
+        const moves = getValidMoves(selected.r, selected.c);
+        moves.forEach(m=>{
+          const cell = boardEl.querySelector(.cell[data-r='${m.row}'][data-c='${m.col}']);
+          if(cell) cell.classList.add('valid');
+        });
+      }
+    }
+
+    /* ----------------- Move generation (captures priority) ----------------- */
+    // returns moves as {row, col, captures:[{r,c}, ...]}
+    function getValidMoves(r,c,onlyCaptures=false){
+      const piece = board[r][c];
+      if(!piece) return [];
+      const moves = [];
+
+      const forwardDirs = piece.king ? [[-1,-1],[-1,1],[1,-1],[1,1]] :
+        (piece.player==='black' ? [[-1,-1],[-1,1]] : [[1,-1],[1,1]]);
+
+      const captureDirs = [[-1,-1],[-1,1],[1,-1],[1,1]];
+      const captures = [];
+
+      function dfsCapture(row,col, capturedSoFar, visited){
+        let found = false;
+        for(const [dr,dc] of captureDirs){
+          const midR = row+dr, midC = col+dc;
+          const endR = row+2*dr, endC = col+2*dc;
+          if(!inBounds(endR,endC) || !inBounds(midR,midC)) continue;
+          const mid = board[midR][midC];
+          if(mid && mid.player!==piece.player && !board[endR][endC]){
+            const key = ${midR},${midC},${endR},${endC};
+            if(visited.has(key)) continue;
+            visited.add(key);
+            const newCaptured = capturedSoFar.concat([{r:midR,c:midC}]);
+            const further = dfsCapture(endR,endC,newCaptured,visited);
+            if(further.length){
+              further.forEach(f => captures.push({row:f.row, col:f.col, captures:f.captures}));
+              found = true;
+            } else {
+              captures.push({row:endR, col:endC, captures:newCaptured});
+              found = true;
+            }
+            visited.delete(key);
+          }
+        }
+        return found ? captures : [];
+      }
+
+      const capMoves = dfsCapture(r,c,[], new Set());
+      if(capMoves.length) return capMoves;
+      if(onlyCaptures) return [];
+
+      for(const [dr,dc] of forwardDirs){
+        const nr = r+dr, nc = c+dc;
+        if(inBounds(nr,nc) && !board[nr][nc]) moves.push({row:nr, col:nc, captures:[]});
+      }
+      return moves;
+    }
+
+    function playerHasAnyCapture(player){
+      for(let r=0;r<SIZE;r++){
+        for(let c=0;c<SIZE;c++){
+          const p = board[r][c];
+          if(p && p.player===player){
+            if(getValidMoves(r,c,true).length) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function playerHasMoves(player){
+      for(let r=0;r<SIZE;r++){
+        for(let c=0;c<SIZE;c++){
+          const p = board[r][c];
+          if(p && p.player===player){
+            if(getValidMoves(r,c).length) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    /* ----------------- Execute move ----------------- */
+    function executeMove(from, move){
+      // save history (deep-ish copy)
+      history.push({
+        board: board.map(row => row.map(cell => cell ? {...cell} : null)),
+        player: currentPlayer
+      });
+
+      const moving = board[from.r][from.c];
+      board[move.row][move.col] = moving;
+      board[from.r][from.c] = null;
+
+      if(move.captures && move.captures.length){
+        move.captures.forEach(cap => board[cap.r][cap.c] = null);
+        playCaptureSound();
+        log(${capitalize(currentPlayer)} captured ${move.captures.length} piece(s).);
+      } else {
+        log(${capitalize(currentPlayer)} moved.);
+      }
+
+      // promotion
+      if(!moving.king){
+        if((moving.player==='black' && move.row===0) || (moving.player==='white' && move.row===SIZE-1)){
+          moving.king = true;
+          log(${capitalize(moving.player)} piece promoted to King!);
+        }
+      }
+    }
+
+    /* ----------------- Cell click handler ----------------- */
+    function onCellClick(e){
+      if(gameOver) return;
+      const cell = e.currentTarget;
+      const r = Number(cell.dataset.r), c = Number(cell.dataset.c);
+      const clickedPiece = board[r][c];
+
+      // click own piece -> select
+      if(clickedPiece && clickedPiece.player === currentPlayer){
+        if(captureChain && (!selected || selected.r !== r || selected.c !== c)){
+          updateStatus(langText('must_continue_capture','You must continue capturing with the same piece.'));
+          return;
+        }
+        selected = {r,c};
+        render();
+        updateStatus(langText('selected','Selected piece.'));
+        return;
+      }
+
+      // click empty + have selection -> attempt move
+      if(!clickedPiece && selected){
+        const validMoves = getValidMoves(selected.r, selected.c);
+        const chosen = validMoves.find(m => m.row===r && m.col===c);
+        const mustCapture = playerHasAnyCapture(currentPlayer);
+        if(mustCapture && (!chosen || chosen.captures.length===0)){
+          updateStatus(langText('capture_mandatory','Capture is mandatory — choose a capture.'));
+          return;
+        }
+        if(!chosen){
+          updateStatus(langText('invalid_move','Invalid move.'));
+          return;
+        }
+
+        executeMove(selected, chosen);
+
+        // if captured and further captures exist -> continue chain
+        if(chosen.captures && chosen.captures.length){
+          selected = { r: chosen.row, c: chosen.col };
+          const further = getValidMoves(selected.r, selected.c, true);
+          if(further.length){
+            captureChain = true;
+            render();
+            updateStatus(langText('must_continue_capture_full', ${capitalize(currentPlayer)} must continue capturing.));
+            return;
+          }
+        }
+
+        // else switch turn
+        captureChain = false;
+        selected = null;
+        currentPlayer = (currentPlayer==='black') ? 'white' : 'black';
+
+        if(!playerHasMoves(currentPlayer)){
+          gameOver = true;
+          updateStatus(langText('game_over', ${capitalize(currentPlayer)} has no moves left. Game over!));
+          log(Game over. Winner: ${capitalize(currentPlayer==='black' ? 'white' : 'black')});
+          render();
+          return;
+        }
+
+        updateStatus();
+        render();
+      }
+    }
+
+    /* ----------------- Public actions ----------------- */
+    function newGame(size){
+      SIZE = size||8;
+      placeInitialPieces();
+      createBoardDOM();
+      render();
+      currentPlayer = 'black';
+      selected = null;
+      captureChain = false;
+      gameOver = false;
+      history = [];
+      updateStatus(langText('new_game','New game — black starts.'));
+      log(New game ${SIZE}x${SIZE});
+    }
+
+    function reset(){
+      newGame(SIZE);
+    }
+
+    function undo(){
+      if(history.length===0) return;
+      const last = history.pop();
+      board = last.board.map(row => row.map(cell => cell ? {...cell} : null));
+      currentPlayer = last.player;
+      selected = null;
+      captureChain = false;
+      gameOver = false;
+      updateStatus(langText('undo_done','Undid last move.'));
+      render();
+    }
+
+    /* ----------------- language helper ----------------- */
+    function langText(key, fallback){
+      const lang = langSelect.value || 'en';
+      const map = {
+        en: {
+          'must_continue_capture': "You must continue capturing with the same piece.",
+          'selected': "Selected piece.",
+          'capture_mandatory': "Capture is mandatory — choose a capture.",
+          'invalid_move': "Invalid move.",
+          'must_continue_capture_full': "must continue capturing.",
+          'game_over': "has no moves left. Game over!",
+          'new_game': "New game — black starts.",
+          'undo_done': "Undid last move.",
+          'home_note': "Click Start Game after choosing language and board size.",
+          'how_to_title': "How to play",
+          'how_to_body': howToModalText.en
+        },
+        tl: {
+          'must_continue_capture': "Kailangan magpatuloy kumain gamit ang parehong piraso.",
+          'selected': "Napili ang piraso.",
+          'capture_mandatory': "Kailangan kumain — pumili ng capture.",
+          'invalid_move': "Hindi valid na galaw.",
+          'must_continue_capture_full': "kailangan magpatuloy kumain.",
+          'game_over': "wala nang galaw. Tap na ang laro!",
+          'new_game': "Bagong laro — black ang unang turno.",
+          'undo_done': "Na-undo ang huling galaw.",
+          'home_note': "I-click ang Start Game matapos pumili ng language at board size.",
+          'how_to_title': "Paano maglaro",
+          'how_to_body': howToModalText.tl
+        }
+      };
+      const v = (map[lang] && map[lang][key]) || fallback || fallback===undefined ? fallback : key;
+      // special case: how_to_body we want to pick from map
+      if(key==='how_to_body') return map[lang] ? map[lang].how_to_body : map['en'].how_to_body;
+      return v;
+    }
+
+    /* ----------------- wiring UI ----------------- */
+    startGameBtn.addEventListener('click', ()=>{
+      // sync size selectors and show game
+      const chosen = Number(startSize.value) || 8;
+      sizeSelect.value = String(chosen);
+      startScreen.style.display = 'none';
+      gamePanel.style.display = 'block';
+      // update home note based on language
+      homeNote.textContent = langText('home_note', homeNote.textContent);
+      // update labels text (taglish vs english)
+      applyLanguage();
+      newGame(chosen);
+    });
+
+    howToBtn.addEventListener('click', ()=>{
+      const lang = langSelect.value || 'en';
+      alert((lang==='tl' ? 'Paano maglaro:\n\n' : 'How to play:\n\n') + (lang==='tl' ? howToModalText.tl : howToModalText.en));
+    });
+
+    sizeSelect.addEventListener('change', ()=> newGame(Number(sizeSelect.value)));
+    newBtn.addEventListener('click', ()=> newGame(Number(sizeSelect.value)));
+    resetBtn.addEventListener('click', reset);
+    undoBtn.addEventListener('click', undo);
+    flipBtn.addEventListener('click', ()=>{
+      currentPlayer = (currentPlayer==='black') ? 'white' : 'black';
+      selected = null; captureChain=false; render(); updateStatus();
+    });
+
+    backHomeBtn.addEventListener('click', ()=>{
+      // return to home and preserve language and size selection
+      gamePanel.style.display = 'none';
+      startScreen.style.display = 'block';
+      // set startSize to current size
+      startSize.value = String(SIZE);
+    });
+
+    langSelect.addEventListener('change', applyLanguage);
+
+    function applyLanguage(){
+      const lang = langSelect.value || 'en';
+      // update some UI strings
+      if(lang==='tl'){
+        startGameBtn.textContent = 'Start Game';
+        howToBtn.textContent = 'Paano Maglaro';
+        newBtn.textContent = 'New';
+        resetBtn.textContent = 'Reset';
+        undoBtn.textContent = 'Undo';
+        flipBtn.textContent = 'Flip Turn';
+        backHomeBtn.textContent = 'Home';
+        langLabel.textContent = 'Player vs Player';
+        rulesText.textContent = 'Mga panuntunan: Normal na piraso gumagalaw lamang paharap. Mandatory captures at chaining. Promotion to king kapag umabot sa kabilang dulo.';
+        homeNote.textContent = langText('home_note', homeNote.textContent);
+      } else {
+        startGameBtn.textContent = 'Start Game';
+        howToBtn.textContent = 'How to Play';
+        newBtn.textContent = 'New';
+        resetBtn.textContent = 'Reset';
+        undoBtn.textContent = 'Undo';
+        flipBtn.textContent = 'Flip Turn';
+        backHomeBtn.textContent = 'Home';
+        langLabel.textContent = 'Player vs Player';
+        rulesText.textContent = 'Rules: Normal pieces move forward only. Captures are mandatory; multi-capture chaining applies. Promotion to king on far side.';
+        homeNote.textContent = langText('home_note', homeNote.textContent);
+      }
+    }
+
+    /* ----------------- init ----------------- */
+    function init(){
+      // set initial labels
+      applyLanguage();
+      // default initial board hidden; waiting for Start
+      updateStatus('Click Start Game to begin.');
+    }
+
+    init();
+
+    /* expose some functions (debug) */
+    window.peenoise = { newGame, reset, undo };
+
+  })();
+  </script>
+</body>
+</html>
